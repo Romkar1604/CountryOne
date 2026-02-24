@@ -7,18 +7,27 @@
 
 import SwiftUI
 
-struct ContentView: View {
+struct CountryListView: View {
+    
+    @StateObject private var vm = CountryViewModel()
+    
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationView {
+            List(Array(vm.listItems().enumerated()), id: \.offset) { index, country in
+                CountryRow(country: country)
+            }
+            .refreshable {
+                await vm.loadCountries()
+            }
+            .navigationTitle("Country List")
+            .searchable(text: $vm.searchText, prompt: "Search by name or capital")
+            .task {
+                await vm.loadCountries()
+            }
         }
-        .padding()
     }
 }
 
 #Preview {
-    ContentView()
+    CountryListView()
 }
