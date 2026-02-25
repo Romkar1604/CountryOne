@@ -7,9 +7,9 @@
 
 
 import Foundation
-internal import Combine
+import Combine
 
-@MainActor
+
 final class CountryViewModel: ObservableObject {
     
     private let service: CountryServiceProtocol
@@ -17,6 +17,9 @@ final class CountryViewModel: ObservableObject {
     @Published var countries: [Country] = []
     @Published var filteredCountries: [Country] = []
     @Published var isSearching = false
+    @Published var errorMessage: String = ""
+    @Published var showError: Bool = false
+    @Published var isloading: Bool = false
     @Published var searchText = "" {
         didSet { search(searchText) }
     }
@@ -26,11 +29,21 @@ final class CountryViewModel: ObservableObject {
     }
     
     func loadCountries() async {
-        do {
-            countries = try await service.fetchCountries()
-        } catch {
-            print("Failed loading:", error)
+        
+        isloading = true
+        
+        let result = await service.fetchCountries(nil)
+        
+        if case let .success(list) = result {
+            self.countries = list
+            isloading = false
+            return
         }
+        if case let .failure(error) = result {
+            self.errorMessage = error.errorDescription
+            self.showError = true
+        }
+        isloading = false
     }
     
     func search(_ text: String) {
